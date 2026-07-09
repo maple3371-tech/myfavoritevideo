@@ -50,6 +50,11 @@ button{font-family:inherit;cursor:pointer;border:none}
 .btn.ghost{background:var(--paper);color:var(--sky-deep);border:2px solid var(--line);box-shadow:var(--shadow)}
 .btn:focus-visible,input:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
 
+.gate{max-width:520px;margin:60px auto;background:var(--paper);border:2px solid var(--sky);border-radius:24px;
+  padding:40px 32px;text-align:center;box-shadow:0 6px 0 var(--sky-deep)}
+.gate h2{font-family:'Gaegu',cursive;font-size:30px;color:var(--sky-deep);margin-bottom:8px}
+.gate p{font-size:13.5px;color:#7FBDD1;margin-bottom:24px;line-height:1.6;font-family:'Gowun Dodum',sans-serif}
+
 .group{background:var(--paper);border:2px solid var(--line);border-radius:22px;padding:0 0 8px;
   margin-bottom:20px;box-shadow:var(--shadow);overflow:hidden}
 .group-top{background:linear-gradient(90deg,var(--sky),#9BEDFF);padding:14px 20px;display:flex;align-items:center;gap:12px}
@@ -105,12 +110,17 @@ input{width:100%;font-family:inherit;font-size:14px;padding:10px 14px;border-rad
 
 <div class="auth">
   <span class="sync" id="sync"></span>
-  <button class="btn ghost" id="signin">Google로 로그인</button>
   <div class="chip" id="me" style="display:none"></div>
   <button class="btn ghost" id="signout" style="display:none">로그아웃</button>
 </div>
 
-<div class="wrap">
+<div class="gate" id="gate" style="display:none">
+  <h2>♡ 어서 오세요 ♡</h2>
+  <p>로그인하면 어느 기기에서든<br>같은 목록을 이어서 볼 수 있어요.</p>
+  <button class="btn" id="signin">Google로 로그인</button>
+</div>
+
+<div class="wrap" id="app" style="display:none">
   <div class="head">
     <h1>내 <span>♡</span> 볼거리 정리장</h1>
     <div class="tools">
@@ -133,113 +143,96 @@ input{width:100%;font-family:inherit;font-size:14px;padding:10px 14px;border-rad
 </div>
 
 <input type="file" id="file" accept=".json" hidden>
-<script src="https://accounts.google.com/gsi/client" async defer></script>
-<script>
-/* ════════ 여기에 Client ID 붙여넣기 ════════ */
-const CLIENT_ID = "";
-/* ═════════════════════════════════════════ */
 
-const SCOPE = 'https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/userinfo.profile';
-const FILE = 'watchlist.json';
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, setDoc, onSnapshot, enableIndexedDbPersistence }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAMbf5nScsp5uARxnkQGNVW7tKyLodTbAA",
+  authDomain: "video-e1f8c.firebaseapp.com",
+  projectId: "video-e1f8c",
+  storageBucket: "video-e1f8c.firebasestorage.app",
+  messagingSenderId: "820187087979",
+  appId: "1:820187087979:web:c64eff2ab340b575a4dd2e"
+};
+
+const fb = initializeApp(firebaseConfig);
+const auth = getAuth(fb);
+const db = getFirestore(fb);
+enableIndexedDbPersistence(db).catch(()=>{});   // 오프라인 캐시
+
 const KEY = 'watchlist_v1';
-
-let data = load(), token = null, fileId = null, saveTimer = null;
+let data = load(), uid = null, timer = null, muted = false;
 
 function load(){ try{ const r=localStorage.getItem(KEY); if(r) return JSON.parse(r); }catch(e){}
   return {groups:[{id:id(),name:'즐겨보는 채널',subs:[{id:id(),name:'플레이리스트',items:[]}]}]}; }
 function id(){ return Math.random().toString(36).slice(2,9); }
 function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function setSync(t,busy){ sync.textContent=t; sync.classList.toggle('busy',!!busy); }
 
+/* ── 저장: 로컬 즉시 → Firestore 1.2초 debounce ── */
 function save(){
   localStorage.setItem(KEY, JSON.stringify(data));
-  if(!token) return;
-  clearTimeout(saveTimer);
+  if(!uid) return;
+  clearTimeout(timer);
   setSync('저장 중…', true);
-  saveTimer = setTimeout(pushDrive, 2000);
+  timer = setTimeout(async ()=>{
+    muted = true;                                   // 내 쓰기가 되돌아오는 것 무시
+    try{
+      await setDoc(doc(db,'lists',uid), {data, at:Date.now()});
+      setSync('저장됨 ✓');
+    }catch(e){ setSync('저장 실패 · 기기엔 남아 있어요'); }
+    setTimeout(()=>muted=false, 400);
+  }, 1200);
 }
-function setSync(t, busy){ sync.textContent = t; sync.classList.toggle('busy', !!busy); }
 
-async function api(url, opt={}){
-  const r = await fetch(url, {...opt, headers:{Authorization:'Bearer '+token, ...(opt.headers||{})}});
-  if(r.status===401){ token=null; localStorage.removeItem('wl_tok'); setSync('로그인이 만료됐어요'); throw new Error(401); }
-  if(!r.ok) throw new Error(r.status);
-  return r;
-}
-async function findFile(){
-  const r = await api(`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=name%3D%27${FILE}%27&fields=files(id)`);
-  const j = await r.json();
-  return j.files && j.files[0] ? j.files[0].id : null;
-}
-async function pullDrive(){
-  try{
-    setSync('불러오는 중…', true);
-    fileId = await findFile();
-    if(!fileId){ return pushDrive(); }
-    const r = await api(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`);
-    const d = await r.json();
-    if(d && d.groups){ data = d; localStorage.setItem(KEY, JSON.stringify(data)); render(); }
-    setSync('Drive에 저장됨');
-  }catch(e){ setSync('불러오지 못했어요 · 기기 데이터를 씁니다'); }
-}
-async function pushDrive(){
-  if(!token) return;
-  try{
-    const body = JSON.stringify(data);
-    if(!fileId){
-      const meta = {name:FILE, parents:['appDataFolder'], mimeType:'application/json'};
-      const fd = new FormData();
-      fd.append('metadata', new Blob([JSON.stringify(meta)],{type:'application/json'}));
-      fd.append('file', new Blob([body],{type:'application/json'}));
-      const r = await api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',body:fd});
-      fileId = (await r.json()).id;
+/* ── 로그인 ─────────────────────── */
+signin.onclick = ()=> signInWithPopup(auth, new GoogleAuthProvider())
+  .catch(e => setSync('로그인 실패: '+e.code));
+signout.onclick = ()=> signOut(auth);
+
+let stop = null;
+onAuthStateChanged(auth, u => {
+  if(stop){ stop(); stop = null; }
+  if(!u){
+    uid=null; gate.style.display='block'; app.style.display='none';
+    me.style.display='none'; signout.style.display='none'; setSync('');
+    return;
+  }
+  uid = u.uid;
+  gate.style.display='none'; app.style.display='block';
+  me.style.display='flex'; signout.style.display='block';
+  me.innerHTML = `<img src="${esc(u.photoURL||'')}" alt=""> ${esc(u.displayName||'')} 님, 어서 오세요 ♡`;
+  setSync('불러오는 중…', true);
+
+  stop = onSnapshot(doc(db,'lists',uid), snap => {
+    if(muted) return;
+    if(snap.exists() && snap.data().data){
+      data = snap.data().data;
+      localStorage.setItem(KEY, JSON.stringify(data));
+      render();
+      setSync('저장됨 ✓');
     } else {
-      await api(`https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=media`,
-        {method:'PATCH', headers:{'Content-Type':'application/json'}, body});
+      save();                                        // 첫 로그인 → 현재 목록 업로드
     }
-    setSync('Drive에 저장됨');
-  }catch(e){ setSync('저장하지 못했어요 · 기기엔 남아 있어요'); }
-}
+  }, ()=> setSync('연결이 끊겼어요 · 기기 데이터를 씁니다'));
+});
 
-let tokenClient = null;
-function initAuth(){
-  if(!CLIENT_ID){ signin.style.display='none'; setSync('기기에만 저장 중 · Client ID 미설정'); return; }
-  tokenClient = google.accounts.oauth2.initTokenClient({
-    client_id: CLIENT_ID, scope: SCOPE,
-    callback: async res => {
-      if(res.error) return setSync('로그인 실패');
-      token = res.access_token;
-      localStorage.setItem('wl_tok', token);
-      try{ await showMe(); await pullDrive(); }catch(e){}
-    }
-  });
-  const t = localStorage.getItem('wl_tok');
-  if(t){ token = t; showMe().then(pullDrive).catch(()=>{
-    token=null; localStorage.removeItem('wl_tok'); setSync('다시 로그인해 주세요'); }); }
-  else setSync('기기에만 저장 중');
-}
-async function showMe(){
-  const r = await api('https://www.googleapis.com/oauth2/v3/userinfo');
-  const p = await r.json();
-  signin.style.display='none'; signout.style.display='block'; me.style.display='flex';
-  me.innerHTML = `<img src="${esc(p.picture)}" alt=""> ${esc(p.name)} 님, 어서 오세요 ♡`;
-}
-signin.onclick = ()=> tokenClient && tokenClient.requestAccessToken();
-signout.onclick = ()=>{
-  if(token) google.accounts.oauth2.revoke(token,()=>{});
-  token=null; fileId=null; localStorage.removeItem('wl_tok');
-  signin.style.display='block'; signout.style.display='none'; me.style.display='none';
-  setSync('기기에만 저장 중');
-};
-
+/* ── modal ─────────────────────── */
 let okFn=null;
+window.closeM = ()=>{ modal.classList.remove('on'); okFn=null; };
 function openM(t,h,f){ mTitle.textContent=t; mBody.innerHTML=h; okFn=f; modal.classList.add('on');
   const i=mBody.querySelector('input'); if(i) i.focus(); }
-function closeM(){ modal.classList.remove('on'); okFn=null; }
 mOk.onclick=()=>{ if(okFn && okFn()!==false) closeM(); };
 modal.onclick=e=>{ if(e.target===modal) closeM(); };
 addEventListener('keydown',e=>{ if(e.key==='Escape') closeM();
   if(e.key==='Enter' && modal.classList.contains('on')) mOk.click(); });
 
+/* ── actions ───────────────────── */
 addGroup.onclick=()=>openM('새 채널 / 테마',
   `<label>이름</label><input id="v" placeholder="예: 침착맨, 공부 브이로그">`,
   ()=>{ const v=document.getElementById('v').value.trim(); if(!v) return false;
@@ -259,6 +252,7 @@ function rename(o){ openM('이름 바꾸기', `<label>이름</label><input id="v
   ()=>{ const v=document.getElementById('v').value.trim(); if(!v) return false; o.name=v; save(); render(); }); }
 function del(arr,i,label){ if(confirm(`"${label}" 삭제할까요?`)){ arr.splice(i,1); save(); render(); } }
 
+/* ── render ────────────────────── */
 function render(){
   let tot=0,dn=0;
   board.innerHTML = data.groups.map((g,gi)=>{
@@ -290,13 +284,14 @@ function render(){
   const pct = tot ? dn/tot*100 : 0;
   pfill.style.width=pct+'%'; pdot.style.left=pct+'%'; pcount.textContent=`${dn} / ${tot}`;
 }
-const tog=(g,s,i)=>{ const x=data.groups[g].subs[s].items[i]; x.done=!x.done; save(); render(); };
-const rmItem=(g,s,i)=>del(data.groups[g].subs[s].items,i,data.groups[g].subs[s].items[i].title);
-const aS=g=>addSub(data.groups[g]); const rG=g=>rename(data.groups[g]);
-const dG=g=>del(data.groups,g,data.groups[g].name);
-const aI=(g,s)=>addItem(data.groups[g].subs[s]);
-const rS=(g,s)=>rename(data.groups[g].subs[s]);
-const dS=(g,s)=>del(data.groups[g].subs,s,data.groups[g].subs[s].name);
+window.tog=(g,s,i)=>{ const x=data.groups[g].subs[s].items[i]; x.done=!x.done; save(); render(); };
+window.rmItem=(g,s,i)=>del(data.groups[g].subs[s].items,i,data.groups[g].subs[s].items[i].title);
+window.aS=g=>addSub(data.groups[g]);
+window.rG=g=>rename(data.groups[g]);
+window.dG=g=>del(data.groups,g,data.groups[g].name);
+window.aI=(g,s)=>addItem(data.groups[g].subs[s]);
+window.rS=(g,s)=>rename(data.groups[g].subs[s]);
+window.dS=(g,s)=>del(data.groups[g].subs,s,data.groups[g].subs[s].name);
 
 exp.onclick=()=>{ const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
@@ -308,7 +303,6 @@ file.onchange=e=>{ const f=e.target.files[0]; if(!f) return;
     data=d; save(); render(); }catch(err){ alert('불러오지 못했어요. 이 사이트에서 내보낸 JSON 파일인지 확인해 주세요.'); } };
   r.readAsText(f); e.target.value=''; };
 
-addEventListener('load', initAuth);
 render();
 </script>
 </body>
