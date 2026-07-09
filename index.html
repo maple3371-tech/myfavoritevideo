@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>♡ WATCH LIST ♡</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Gowun+Dodum&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --sky:#69E2FF; --sky-deep:#2FA9C9; --sky-ink:#146C85;
+  --sky-mist:#E4F8FF; --sky-pale:#F3FCFF; --paper:#fff;
+  --line:#C6ECF7; --shadow:0 4px 0 #BEE9F5; --grid:#EAF9FE;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:'Nunito','Gowun Dodum',sans-serif;color:var(--sky-ink);min-height:100vh;padding:28px 18px 80px;
+  background:linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/22px 22px,
+             linear-gradient(var(--grid) 1px,transparent 1px) 0 0/22px 22px,
+             linear-gradient(160deg,#F7FDFF,#E8F9FF);
+}
+.player{max-width:1180px;margin:0 auto 20px;background:var(--paper);border:2px solid var(--sky);
+  border-radius:999px;padding:12px 22px;display:flex;align-items:center;gap:16px;box-shadow:var(--shadow)}
+.play-dot{width:38px;height:38px;flex:0 0 38px;border-radius:50%;background:var(--sky);display:grid;place-items:center;color:#fff;font-size:14px}
+.now{font-size:13px;letter-spacing:.14em;font-weight:800;text-transform:uppercase;color:var(--sky-deep);white-space:nowrap}
+.now b{color:var(--sky-ink)}
+.bar{flex:1;height:6px;border-radius:99px;background:var(--sky-mist);position:relative;min-width:60px}
+.bar span{position:absolute;inset:0 auto 0 0;border-radius:99px;background:var(--sky);transition:width .4s}
+.bar i{position:absolute;top:50%;width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid var(--sky);transform:translate(-50%,-50%);transition:left .4s}
+.count{font-size:13px;font-weight:800;color:var(--sky-deep);white-space:nowrap}
+
+.auth{max-width:1180px;margin:0 auto 20px;display:flex;justify-content:flex-end;align-items:center;gap:10px;flex-wrap:wrap}
+.chip{background:var(--paper);border:2px solid var(--line);border-radius:99px;padding:7px 16px;
+  font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:8px}
+.chip img{width:22px;height:22px;border-radius:50%}
+.sync{font-size:11.5px;font-weight:800;color:var(--sky-deep);opacity:.75;transition:opacity .3s}
+.sync.busy{animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.3}}
+
+.wrap{max-width:1180px;margin:0 auto}
+.head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+h1{font-family:'Gaegu',cursive;font-size:40px;line-height:1;color:var(--sky-deep);font-weight:700}
+h1 span{color:var(--sky)}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+button{font-family:inherit;cursor:pointer;border:none}
+.btn{background:var(--sky);color:#fff;font-weight:800;font-size:13px;border-radius:99px;padding:10px 20px;
+  box-shadow:0 3px 0 var(--sky-deep);transition:transform .12s,box-shadow .12s}
+.btn:hover{transform:translateY(1px);box-shadow:0 2px 0 var(--sky-deep)}
+.btn.ghost{background:var(--paper);color:var(--sky-deep);border:2px solid var(--line);box-shadow:var(--shadow)}
+.btn:focus-visible,input:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+
+.group{background:var(--paper);border:2px solid var(--line);border-radius:22px;padding:0 0 8px;
+  margin-bottom:20px;box-shadow:var(--shadow);overflow:hidden}
+.group-top{background:linear-gradient(90deg,var(--sky),#9BEDFF);padding:14px 20px;display:flex;align-items:center;gap:12px}
+.group-top h2{font-size:17px;color:#fff;font-weight:800;flex:1;text-shadow:0 1px 0 rgba(0,0,0,.08)}
+.pill{background:rgba(255,255,255,.85);color:var(--sky-ink);font-size:11.5px;font-weight:800;padding:4px 12px;border-radius:99px}
+.icon{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.85);color:var(--sky-deep);
+  font-size:14px;font-weight:800;display:grid;place-items:center}
+.icon:hover{background:#fff}
+.sub{border-top:2px dashed var(--line);padding:14px 20px}
+.sub:first-of-type{border-top:none}
+.sub-head{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.tag{background:var(--sky-mist);color:var(--sky-deep);font-weight:800;font-size:13px;padding:5px 14px;border-radius:99px;border:1.5px solid var(--line)}
+.mini{background:transparent;color:var(--sky-deep);font-size:12px;font-weight:800;border:1.5px solid var(--line);border-radius:99px;padding:4px 11px}
+.mini:hover{background:var(--sky-mist)}
+.mini.x{color:#E48CA8;border-color:#F6D5DF}
+.progress{flex:1;height:5px;border-radius:99px;background:var(--sky-mist);min-width:50px}
+.progress span{display:block;height:100%;border-radius:99px;background:var(--sky)}
+ul{list-style:none}
+li{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:14px;background:var(--sky-pale);margin-bottom:7px}
+li:hover{background:var(--sky-mist)}
+li.done{opacity:.55}
+li.done .title{text-decoration:line-through}
+.check{width:24px;height:24px;flex:0 0 24px;border-radius:8px;border:2.5px solid var(--sky);background:#fff;display:grid;place-items:center;color:#fff;font-size:13px}
+li.done .check{background:var(--sky)}
+.title{flex:1;font-size:14px;font-weight:600;color:var(--sky-ink);word-break:break-all}
+.title a{color:inherit;text-decoration:none}
+.title a:hover{text-decoration:underline}
+.del{background:none;color:#D9E9F0;font-size:16px;font-weight:800;padding:2px 6px}
+.del:hover{color:#E48CA8}
+.empty{font-size:13px;color:#9CC9D8;padding:8px 4px;font-family:'Gowun Dodum',sans-serif}
+
+.modal{position:fixed;inset:0;background:rgba(20,108,133,.35);display:none;place-items:center;padding:20px;z-index:50}
+.modal.on{display:grid}
+.sheet{background:var(--paper);border:2px solid var(--sky);border-radius:22px;padding:24px;width:100%;max-width:400px;box-shadow:0 8px 0 var(--sky-deep)}
+.sheet h3{font-family:'Gaegu',cursive;font-size:26px;color:var(--sky-deep);margin-bottom:14px}
+label{display:block;font-size:12px;font-weight:800;color:var(--sky-deep);margin:12px 0 5px}
+input{width:100%;font-family:inherit;font-size:14px;padding:10px 14px;border-radius:12px;border:2px solid var(--line);background:var(--sky-pale);color:var(--sky-ink)}
+.sheet .row{display:flex;gap:8px;margin-top:20px}
+.sheet .row .btn{flex:1}
+.hint{font-size:11.5px;color:#9CC9D8;margin-top:6px;line-height:1.5}
+@media(max-width:640px){body{padding:16px 10px 60px}h1{font-size:30px}.now{display:none}.group-top,.sub{padding:12px 14px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<div class="player">
+  <div class="play-dot">▶</div>
+  <div class="now">now playing — <b>WATCH LIST</b></div>
+  <div class="bar"><span id="pfill"></span><i id="pdot"></i></div>
+  <div class="count" id="pcount">0 / 0</div>
+</div>
+
+<div class="auth">
+  <span class="sync" id="sync"></span>
+  <button class="btn ghost" id="signin">Google로 로그인</button>
+  <div class="chip" id="me" style="display:none"></div>
+  <button class="btn ghost" id="signout" style="display:none">로그아웃</button>
+</div>
+
+<div class="wrap">
+  <div class="head">
+    <h1>내 <span>♡</span> 볼거리 정리장</h1>
+    <div class="tools">
+      <button class="btn" id="addGroup">+ 채널 / 테마 추가</button>
+      <button class="btn ghost" id="exp">백업 내보내기</button>
+      <button class="btn ghost" id="imp">백업 가져오기</button>
+    </div>
+  </div>
+  <div id="board"></div>
+</div>
+
+<div class="modal" id="modal">
+  <div class="sheet">
+    <h3 id="mTitle"></h3><div id="mBody"></div>
+    <div class="row">
+      <button class="btn ghost" onclick="closeM()">취소</button>
+      <button class="btn" id="mOk">확인</button>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="file" accept=".json" hidden>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+/* ════════ 여기에 Client ID 붙여넣기 ════════ */
+const CLIENT_ID = "";
+/* ═════════════════════════════════════════ */
+
+const SCOPE = 'https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/userinfo.profile';
+const FILE = 'watchlist.json';
+const KEY = 'watchlist_v1';
+
+let data = load(), token = null, fileId = null, saveTimer = null;
+
+function load(){ try{ const r=localStorage.getItem(KEY); if(r) return JSON.parse(r); }catch(e){}
+  return {groups:[{id:id(),name:'즐겨보는 채널',subs:[{id:id(),name:'플레이리스트',items:[]}]}]}; }
+function id(){ return Math.random().toString(36).slice(2,9); }
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+function save(){
+  localStorage.setItem(KEY, JSON.stringify(data));
+  if(!token) return;
+  clearTimeout(saveTimer);
+  setSync('저장 중…', true);
+  saveTimer = setTimeout(pushDrive, 2000);
+}
+function setSync(t, busy){ sync.textContent = t; sync.classList.toggle('busy', !!busy); }
+
+async function api(url, opt={}){
+  const r = await fetch(url, {...opt, headers:{Authorization:'Bearer '+token, ...(opt.headers||{})}});
+  if(r.status===401){ token=null; localStorage.removeItem('wl_tok'); setSync('로그인이 만료됐어요'); throw new Error(401); }
+  if(!r.ok) throw new Error(r.status);
+  return r;
+}
+async function findFile(){
+  const r = await api(`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=name%3D%27${FILE}%27&fields=files(id)`);
+  const j = await r.json();
+  return j.files && j.files[0] ? j.files[0].id : null;
+}
+async function pullDrive(){
+  try{
+    setSync('불러오는 중…', true);
+    fileId = await findFile();
+    if(!fileId){ return pushDrive(); }
+    const r = await api(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`);
+    const d = await r.json();
+    if(d && d.groups){ data = d; localStorage.setItem(KEY, JSON.stringify(data)); render(); }
+    setSync('Drive에 저장됨');
+  }catch(e){ setSync('불러오지 못했어요 · 기기 데이터를 씁니다'); }
+}
+async function pushDrive(){
+  if(!token) return;
+  try{
+    const body = JSON.stringify(data);
+    if(!fileId){
+      const meta = {name:FILE, parents:['appDataFolder'], mimeType:'application/json'};
+      const fd = new FormData();
+      fd.append('metadata', new Blob([JSON.stringify(meta)],{type:'application/json'}));
+      fd.append('file', new Blob([body],{type:'application/json'}));
+      const r = await api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',body:fd});
+      fileId = (await r.json()).id;
+    } else {
+      await api(`https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=media`,
+        {method:'PATCH', headers:{'Content-Type':'application/json'}, body});
+    }
+    setSync('Drive에 저장됨');
+  }catch(e){ setSync('저장하지 못했어요 · 기기엔 남아 있어요'); }
+}
+
+let tokenClient = null;
+function initAuth(){
+  if(!CLIENT_ID){ signin.style.display='none'; setSync('기기에만 저장 중 · Client ID 미설정'); return; }
+  tokenClient = google.accounts.oauth2.initTokenClient({
+    client_id: CLIENT_ID, scope: SCOPE,
+    callback: async res => {
+      if(res.error) return setSync('로그인 실패');
+      token = res.access_token;
+      localStorage.setItem('wl_tok', token);
+      try{ await showMe(); await pullDrive(); }catch(e){}
+    }
+  });
+  const t = localStorage.getItem('wl_tok');
+  if(t){ token = t; showMe().then(pullDrive).catch(()=>{
+    token=null; localStorage.removeItem('wl_tok'); setSync('다시 로그인해 주세요'); }); }
+  else setSync('기기에만 저장 중');
+}
+async function showMe(){
+  const r = await api('https://www.googleapis.com/oauth2/v3/userinfo');
+  const p = await r.json();
+  signin.style.display='none'; signout.style.display='block'; me.style.display='flex';
+  me.innerHTML = `<img src="${esc(p.picture)}" alt=""> ${esc(p.name)} 님, 어서 오세요 ♡`;
+}
+signin.onclick = ()=> tokenClient && tokenClient.requestAccessToken();
+signout.onclick = ()=>{
+  if(token) google.accounts.oauth2.revoke(token,()=>{});
+  token=null; fileId=null; localStorage.removeItem('wl_tok');
+  signin.style.display='block'; signout.style.display='none'; me.style.display='none';
+  setSync('기기에만 저장 중');
+};
+
+let okFn=null;
+function openM(t,h,f){ mTitle.textContent=t; mBody.innerHTML=h; okFn=f; modal.classList.add('on');
+  const i=mBody.querySelector('input'); if(i) i.focus(); }
+function closeM(){ modal.classList.remove('on'); okFn=null; }
+mOk.onclick=()=>{ if(okFn && okFn()!==false) closeM(); };
+modal.onclick=e=>{ if(e.target===modal) closeM(); };
+addEventListener('keydown',e=>{ if(e.key==='Escape') closeM();
+  if(e.key==='Enter' && modal.classList.contains('on')) mOk.click(); });
+
+addGroup.onclick=()=>openM('새 채널 / 테마',
+  `<label>이름</label><input id="v" placeholder="예: 침착맨, 공부 브이로그">`,
+  ()=>{ const v=document.getElementById('v').value.trim(); if(!v) return false;
+    data.groups.push({id:id(),name:v,subs:[]}); save(); render(); });
+function addSub(g){ openM('작은 카테고리',
+  `<label>이름</label><input id="v" placeholder="예: 시즌 1, 리뷰 모음">`,
+  ()=>{ const v=document.getElementById('v').value.trim(); if(!v) return false;
+    g.subs.push({id:id(),name:v,items:[]}); save(); render(); }); }
+function addItem(s){ openM('영상 추가',
+  `<label>제목</label><input id="t" placeholder="영상 제목">
+   <label>유튜브 링크</label><input id="u" placeholder="https://youtube.com/watch?v=...">
+   <div class="hint">제목 없이 링크만 넣어도 괜찮아요.</div>`,
+  ()=>{ const t=document.getElementById('t').value.trim(), u=document.getElementById('u').value.trim();
+    if(!t&&!u) return false;
+    s.items.push({id:id(),title:t||u,url:u,done:false}); save(); render(); }); }
+function rename(o){ openM('이름 바꾸기', `<label>이름</label><input id="v" value="${esc(o.name)}">`,
+  ()=>{ const v=document.getElementById('v').value.trim(); if(!v) return false; o.name=v; save(); render(); }); }
+function del(arr,i,label){ if(confirm(`"${label}" 삭제할까요?`)){ arr.splice(i,1); save(); render(); } }
+
+function render(){
+  let tot=0,dn=0;
+  board.innerHTML = data.groups.map((g,gi)=>{
+    const subs = g.subs.map((s,si)=>{
+      const d=s.items.filter(x=>x.done).length; tot+=s.items.length; dn+=d;
+      const pct = s.items.length ? d/s.items.length*100 : 0;
+      const rows = s.items.length ? s.items.map((it,ii)=>`
+        <li class="${it.done?'done':''}">
+          <button class="check" onclick="tog(${gi},${si},${ii})" aria-label="봤는지 체크">${it.done?'✓':''}</button>
+          <div class="title">${it.url?`<a href="${esc(it.url)}" target="_blank" rel="noopener">${esc(it.title)}</a>`:esc(it.title)}</div>
+          <button class="del" onclick="rmItem(${gi},${si},${ii})" aria-label="삭제">×</button>
+        </li>`).join('') : `<div class="empty">아직 비어 있어요. 영상을 추가해 주세요 ♡</div>`;
+      return `<div class="sub"><div class="sub-head">
+        <span class="tag">${esc(s.name)}</span>
+        <div class="progress"><span style="width:${pct}%"></span></div>
+        <span class="pill" style="background:var(--sky-mist);color:var(--sky-deep)">${d}/${s.items.length}</span>
+        <button class="mini" onclick="aI(${gi},${si})">+ 영상</button>
+        <button class="mini" onclick="rS(${gi},${si})">이름</button>
+        <button class="mini x" onclick="dS(${gi},${si})">삭제</button>
+      </div><ul>${rows}</ul></div>`;
+    }).join('') || `<div class="sub"><div class="empty">작은 카테고리를 먼저 만들어 주세요.</div></div>`;
+    return `<section class="group"><div class="group-top">
+      <h2>♡ ${esc(g.name)}</h2>
+      <button class="icon" onclick="aS(${gi})" title="카테고리 추가">+</button>
+      <button class="icon" onclick="rG(${gi})" title="이름 바꾸기">✎</button>
+      <button class="icon" onclick="dG(${gi})" title="삭제">×</button>
+    </div>${subs}</section>`;
+  }).join('') || `<div class="group"><div class="sub"><div class="empty">채널이나 테마를 추가해서 시작해요!</div></div></div>`;
+  const pct = tot ? dn/tot*100 : 0;
+  pfill.style.width=pct+'%'; pdot.style.left=pct+'%'; pcount.textContent=`${dn} / ${tot}`;
+}
+const tog=(g,s,i)=>{ const x=data.groups[g].subs[s].items[i]; x.done=!x.done; save(); render(); };
+const rmItem=(g,s,i)=>del(data.groups[g].subs[s].items,i,data.groups[g].subs[s].items[i].title);
+const aS=g=>addSub(data.groups[g]); const rG=g=>rename(data.groups[g]);
+const dG=g=>del(data.groups,g,data.groups[g].name);
+const aI=(g,s)=>addItem(data.groups[g].subs[s]);
+const rS=(g,s)=>rename(data.groups[g].subs[s]);
+const dS=(g,s)=>del(data.groups[g].subs,s,data.groups[g].subs[s].name);
+
+exp.onclick=()=>{ const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  a.download=`watchlist-${new Date().toISOString().slice(0,10)}.json`; a.click(); };
+imp.onclick=()=>file.click();
+file.onchange=e=>{ const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{ try{ const d=JSON.parse(r.result); if(!d.groups) throw 0;
+    data=d; save(); render(); }catch(err){ alert('불러오지 못했어요. 이 사이트에서 내보낸 JSON 파일인지 확인해 주세요.'); } };
+  r.readAsText(f); e.target.value=''; };
+
+addEventListener('load', initAuth);
+render();
+</script>
+</body>
+</html>
